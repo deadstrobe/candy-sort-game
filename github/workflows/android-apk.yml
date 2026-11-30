@@ -1,0 +1,44 @@
+
+name: Build Candy Sort Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Extract game project
+        run: |
+          mkdir -p source
+          ZIP_FILE=$(find . -maxdepth 4 -type f -name '*.zip' | head -n 1)
+          test -n "$ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d source
+          PROJECT_DIR=$(find source -name project.godot -printf '%h\n' | head -n 1)
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Import Godot project
+        run: godot --headless --editor --path "$PROJECT_DIR" --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p "$PROJECT_DIR/build"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/CandySort-debug.apk"
+          test -s "$PROJECT_DIR/build/CandySort-debug.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CandySort-debug-apk
+          path: ${{ env.PROJECT_DIR }}/build/CandySort-debug.apk
+          retention-days: 7
+          
