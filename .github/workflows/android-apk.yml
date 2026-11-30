@@ -12,9 +12,17 @@ jobs:
     container:
       image: barichello/godot-ci:4.7.2
 
+    env:
+      HOME: /root
+
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
+
+      - name: Install font support
+        run: |
+          apt-get update
+          apt-get install -y fontconfig fonts-dejavu-core
 
       - name: Extract game project
         run: |
